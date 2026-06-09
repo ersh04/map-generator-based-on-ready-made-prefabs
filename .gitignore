@@ -1,0 +1,32 @@
+# Build folders
+bin/
+obj/
+Debug/
+Release/
+prefabs/
+
+# Visual Studio
+.vs/
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.csproj.user
+
+# Generated files
+*.exe
+*.dll
+*.pdb
+*.mdb
+
+# Assets / 3D models you may want to ignore (keep if you commit them)
+*.fbx
+*.obj
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# NuGet
+*.nupkg
+packages/
