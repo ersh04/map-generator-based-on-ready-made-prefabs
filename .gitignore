@@ -5,6 +5,8 @@ Debug/
 Release/
 prefabs/
 
+Program.cs
+
 # Visual Studio
 .vs/
 .vscode/

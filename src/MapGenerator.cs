@@ -4,6 +4,9 @@ public static class MapGenerator
 {
     private static readonly Random _rng = new Random();
 
+    private const string START_ROOM_NAME = "StartRoom";
+    private const string END_ROOM_NAME = "EndRoom";
+
     public static Map GenerateMap(List<MapPrefabElement> prefabElements, int minRoomCount, int maxRoomCount)
     {
         var map = new Map(new Dictionary<Vector3, MapPrefabElement>());
@@ -16,16 +19,26 @@ public static class MapGenerator
         // start position (can be changed later)
         var currentPos = new Vector3(0f, 0f, 0f);
 
-        for (int i = 0; i < roomCount; i++)
+        var startPrefab = prefabElements.FirstOrDefault(p => p.Name == START_ROOM_NAME);
+        map.SetRoom(currentPos.X, currentPos.Y, currentPos.Z, startPrefab);
+        currentPos += startPrefab.Size;
+
+        for (int i = 1; i < roomCount - 1; i++)
         {
             var prefab = GetRandomPrefab(prefabElements);
 
             map.SetRoom(currentPos.X, currentPos.Y, currentPos.Z, prefab);
 
-            float step = prefab.SizeZ;;
-
-            currentPos = new Vector3(currentPos.X, currentPos.Y, currentPos.Z + step);
+            currentPos = CountPositionAfterRotation(
+                            prefab,
+                            prefab.RotationAngle,
+                            new Vector3(currentPos.X, currentPos.Y, currentPos.Z) + prefab.Size
+                        );
         }
+
+        var endPrefab = prefabElements.FirstOrDefault(p => p.Name == END_ROOM_NAME);
+        map.SetRoom(currentPos.X, currentPos.Y, currentPos.Z, endPrefab);
+        currentPos += endPrefab.Size;
 
         map.Export("output.obj");
         return map;
@@ -49,39 +62,34 @@ public static class MapGenerator
         return prefabElements.Last();
     }
 
-    private static (int, int) CountPositionAfterRotation(MapPrefabElement prefab, float rotationAngle,
-        Vector3 rotationCenter)
+    private static Vector3 CountPositionAfterRotation(
+        MapPrefabElement prefab,
+        float rotationAngle,
+        Vector3 point)
     {
-        if (rotationAngle == 0f || rotationAngle == 360f) // No rotation, return original position
-        {
-            return ((int)rotationCenter.X, (int)rotationCenter.Y);
-        }
+        if (rotationAngle % 360f == 0f)
+            return point;
 
-        var entryPosition = prefab.EntryPosition;
-        // Convert the rotation angle from degrees to radians for the trigonometric functions
         double angleRad = rotationAngle * Math.PI / 180.0;
 
         double cos = Math.Cos(angleRad);
         double sin = Math.Sin(angleRad);
 
-        int minX = int.MaxValue;
-        int minY = int.MaxValue;
+        var entry = prefab.EntryPosition;
 
-        double dx = entryPosition.X - rotationCenter.X;
-        double dy = entryPosition.Y - rotationCenter.Y;
-        double dz = entryPosition.Z - rotationCenter.Z;
+        double dx = point.X - entry.X;
+        double dy = point.Y - entry.Y;
+        double dz = point.Z - entry.Z;
 
-        // Rotate the point using the rotation matrix and return the center to its place
-        int rotatedX = (int)Math.Round(rotationCenter.X + (dx * cos - dy * sin));
-        int rotatedY = (int)Math.Round(rotationCenter.Y + (dx * sin + dy * cos));
-        int rotatedZ = (int)Math.Round(rotationCenter.Z + dz);
+        float rotatedX = (float)(entry.X + dx * cos - dy * sin);
+        float rotatedY = (float)(entry.Y + dx * sin + dy * cos);
+        float rotatedZ = (float)(entry.Z + dz);
 
-        // Update the global minimums among all rotated points
-        if (rotatedX < minX) minX = rotatedX;
-        if (rotatedY < minY) minY = rotatedY;
-
-        // Return the new minimum X and Y coordinates of the rotated prefab
-        return (minX, minY);
+        return new Vector3(
+            MathF.Round(rotatedX),
+            MathF.Round(rotatedY),
+            MathF.Round(rotatedZ)
+        );
     }
 
 }

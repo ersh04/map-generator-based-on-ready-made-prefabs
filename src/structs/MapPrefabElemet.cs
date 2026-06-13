@@ -9,6 +9,7 @@ public struct MapPrefabElement
     public Vector3 ExitPosition { get; set; }
     public float RotationAngle { get; set; }
     // Calculate size based on entry and exit positions
-    public float SizeX => ExitPosition.X - EntryPosition.X;
-    public float SizeZ => ExitPosition.Z - EntryPosition.Z;
+    public Vector3 Size => new Vector3(ExitPosition.X - EntryPosition.X,
+                                        ExitPosition.Y - EntryPosition.Y,
+                                        ExitPosition.Z - EntryPosition.Z);
 }
