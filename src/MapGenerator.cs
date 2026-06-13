@@ -7,6 +7,10 @@ public static class MapGenerator
     private const string START_ROOM_NAME = "StartRoom";
     private const string END_ROOM_NAME = "EndRoom";
 
+    /// <summary>
+    /// Generates a map by placing prefabs in a sequence, starting with the StartRoom and
+    /// ending with the EndRoom. The number of rooms in between is randomly determined within the specified range.
+    /// </summary>
     public static Map GenerateMap(List<MapPrefabElement> prefabElements, int minRoomCount, int maxRoomCount)
     {
         var map = new Map(new Dictionary<Vector3, MapPrefabElement>());
@@ -16,34 +20,49 @@ public static class MapGenerator
 
         var roomCount = _rng.Next(minRoomCount, maxRoomCount + 1);
 
-        // start position (can be changed later)
-        var currentPos = new Vector3(0f, 0f, 0f);
-
         var startPrefab = prefabElements.FirstOrDefault(p => p.Name == START_ROOM_NAME);
-        map.SetRoom(currentPos.X, currentPos.Y, currentPos.Z, startPrefab);
-        currentPos += startPrefab.Size;
+        var endPrefab = prefabElements.FirstOrDefault(p => p.Name == END_ROOM_NAME);
+
+        var roomPrefabs = prefabElements
+            .Where(p => p.Name != START_ROOM_NAME && 
+                        p.Name != END_ROOM_NAME && 
+                        p.Probability > 0)
+            .ToList();
+
+        if (roomPrefabs.Count == 0)
+            return map;
+
+        float currentAngle = 0f;
+        Vector3 currentExit = startPrefab.EntryPosition;
+
+        void Place(MapPrefabElement prefab)
+        {
+            var placed = prefab;
+            placed.AppliedRotation = currentAngle;
+
+            var offset = currentExit - Map.RotateY(prefab.EntryPosition, currentAngle);
+            map.SetRoom(offset.X, offset.Y, offset.Z, placed);
+
+            currentExit = Map.RotateY(prefab.ExitPosition, currentAngle) + offset;
+            currentAngle += prefab.RotationAngle;
+        }
+
+        Place(startPrefab);
 
         for (int i = 1; i < roomCount - 1; i++)
         {
-            var prefab = GetRandomPrefab(prefabElements);
-
-            map.SetRoom(currentPos.X, currentPos.Y, currentPos.Z, prefab);
-
-            currentPos = CountPositionAfterRotation(
-                            prefab,
-                            prefab.RotationAngle,
-                            new Vector3(currentPos.X, currentPos.Y, currentPos.Z) + prefab.Size
-                        );
+            Place(GetRandomPrefab(roomPrefabs));
         }
 
-        var endPrefab = prefabElements.FirstOrDefault(p => p.Name == END_ROOM_NAME);
-        map.SetRoom(currentPos.X, currentPos.Y, currentPos.Z, endPrefab);
-        currentPos += endPrefab.Size;
+        Place(endPrefab);
 
         map.Export("output.obj");
         return map;
     }
 
+    /// <summary>
+    /// Selects a random prefab from the list based on their probabilities.
+    /// </summary>
     private static MapPrefabElement GetRandomPrefab(List<MapPrefabElement> prefabElements)
     {
         float totalProbability = prefabElements.Sum(p => p.Probability);
@@ -61,35 +80,4 @@ public static class MapGenerator
 
         return prefabElements.Last();
     }
-
-    private static Vector3 CountPositionAfterRotation(
-        MapPrefabElement prefab,
-        float rotationAngle,
-        Vector3 point)
-    {
-        if (rotationAngle % 360f == 0f)
-            return point;
-
-        double angleRad = rotationAngle * Math.PI / 180.0;
-
-        double cos = Math.Cos(angleRad);
-        double sin = Math.Sin(angleRad);
-
-        var entry = prefab.EntryPosition;
-
-        double dx = point.X - entry.X;
-        double dy = point.Y - entry.Y;
-        double dz = point.Z - entry.Z;
-
-        float rotatedX = (float)(entry.X + dx * cos - dy * sin);
-        float rotatedY = (float)(entry.Y + dx * sin + dy * cos);
-        float rotatedZ = (float)(entry.Z + dz);
-
-        return new Vector3(
-            MathF.Round(rotatedX),
-            MathF.Round(rotatedY),
-            MathF.Round(rotatedZ)
-        );
-    }
-
 }

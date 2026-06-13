@@ -15,6 +15,28 @@ public class Map
     {
         ConvertToObj(_rooms, outputPath);
     }
+
+    // Rotates a vector around the Y axis (up) by the given angle in degrees.
+    public static Vector3 RotateY(Vector3 v, float angleDeg)
+    {
+        if (angleDeg % 360f == 0f)
+            return v;
+
+        double rad = angleDeg * Math.PI / 180.0;
+        double cos = Math.Cos(rad);
+        double sin = Math.Sin(rad);
+
+        return new Vector3(
+            (float)(v.X * cos + v.Z * sin),
+            v.Y,
+            (float)(-v.X * sin + v.Z * cos));
+    }
+    
+    /// <summary>
+    /// Converts the map's rooms into a single OBJ file by merging the individual prefab OBJ files
+    /// with appropriate transformations (rotation and translation) applied.
+    /// It also handles copying referenced MTL files and textures into the output directory.
+    /// </summary>
     public static bool ConvertToObj(Dictionary<Vector3, MapPrefabElement> rooms, string outputPath)
     {
         try
@@ -187,12 +209,16 @@ public class Map
 
                     var model = modelCache[prefabPath];
 
-                    // write translated vertices
+                    // rotation applied to this room when it was placed on the map
+                    float angle = kv.Value.AppliedRotation;
+
+                    // write rotated + translated vertices
                     foreach (var v in model.verts)
                     {
-                        var tx = v.X + offX;
-                        var ty = v.Y + offY;
-                        var tz = v.Z + offZ;
+                        var rv = RotateY(v, angle);
+                        var tx = rv.X + offX;
+                        var ty = rv.Y + offY;
+                        var tz = rv.Z + offZ;
                         w.WriteLine($"v {tx.ToString(CultureInfo.InvariantCulture)} {ty.ToString(CultureInfo.InvariantCulture)} {tz.ToString(CultureInfo.InvariantCulture)}");
                     }
 
@@ -200,9 +226,12 @@ public class Map
                     foreach (var vt in model.vts)
                         w.WriteLine($"vt {vt}");
 
-                    // write vn lines
+                    // write rotated vn lines (normals rotate but are not translated)
                     foreach (var vn in model.vns)
-                        w.WriteLine($"vn {vn.X.ToString(CultureInfo.InvariantCulture)} {vn.Y.ToString(CultureInfo.InvariantCulture)} {vn.Z.ToString(CultureInfo.InvariantCulture)}");
+                    {
+                        var rn = RotateY(vn, angle);
+                        w.WriteLine($"vn {rn.X.ToString(CultureInfo.InvariantCulture)} {rn.Y.ToString(CultureInfo.InvariantCulture)} {rn.Z.ToString(CultureInfo.InvariantCulture)}");
+                    }
 
                     // write other lines (usemtl, f, g, o). Adjust indices for faces.
                     foreach (var ol in model.others)
