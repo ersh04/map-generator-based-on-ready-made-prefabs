@@ -20,11 +20,11 @@ class Program
 
             new MapPrefabElement { Name = "Room_3", PrefabPath = "prefabs/room_3.obj", Probability = 1f, RotationAngle = 0f,
                 EntryPosition = ConvertFromBlockbench(new Vector3(2, 0, -8)),
-                ExitPosition = ConvertFromBlockbench(new Vector3(-68, 0, 56)) },
+                ExitPosition = ConvertFromBlockbench(new Vector3(2, 0, 126)) },
 
             new MapPrefabElement { Name = "Room_4", PrefabPath = "prefabs/room_4.obj", Probability = 1f, RotationAngle = 0f,
                 EntryPosition = ConvertFromBlockbench(new Vector3(-2, 0, -8)),
-                ExitPosition = ConvertFromBlockbench(new Vector3(68, 0, 56)) },
+                ExitPosition = ConvertFromBlockbench(new Vector3(2, 0, 126)) },
 
             new MapPrefabElement { Name = "Room_5", PrefabPath = "prefabs/room_5.obj", Probability = 1f, RotationAngle = 0f,
                 EntryPosition = ConvertFromBlockbench(new Vector3(2, 0, -8)),

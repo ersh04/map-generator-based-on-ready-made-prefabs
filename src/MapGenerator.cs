@@ -49,7 +49,7 @@ public static class MapGenerator
 
         Place(startPrefab);
 
-        for (int i = 1; i < roomCount - 1; i++)
+        for (int i = 1; i < roomCount; i++)
         {
             Place(GetRandomPrefab(roomPrefabs));
         }

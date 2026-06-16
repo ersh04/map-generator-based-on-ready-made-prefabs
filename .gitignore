@@ -16,6 +16,7 @@ Program.cs
 *.csproj.user
 
 # Generated files
+output.mtl
 *.exe
 *.dll
 *.pdb
